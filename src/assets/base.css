@@ -185,7 +185,10 @@ a {
 }
 
 .field > select,
-.field > input {
+.field > input,
+.field > textarea {
+  width: 100%;
+  min-width: 0;
   color: var(--color-text);
 }
 

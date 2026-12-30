@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import PopOver from "@/components/PopOver.vue";
 import FretlessControls from "./FretlessControls.vue";
 import FretlessAdvanced from "./FretlessAdvanced.vue";
+import FretboardSurface from "./FretboardSurface.vue";
 
 import { hsl } from "@/helpers";
 import { useTone } from "@/effects/tone";
@@ -11,13 +12,12 @@ import { useFretlessScale } from "@/state/fretless";
 import { useFretBoardControls } from "@/state/fretboard-controls";
 
 import {
-  VIEWBOX_X_MAX,
-  VIEWBOX_Y_MAX,
   xBoardStart,
   yBoardStart,
   width,
   fretboardLengthPx,
   noteYCoord,
+  boardToStage,
 } from "@/composables/useFretboardGeometry";
 import { layoutFretlessOnStrings, deviationFrom12TET, type FretlessGuide } from "@/definitions/fretless-layout";
 
@@ -96,6 +96,14 @@ function resetPopUp() {
   popUpY.value = null;
 }
 
+// Popovers render in the unrotated stage space so their content stays
+// upright; board-space circle coordinates are projected by the surface.
+const popUpStage = computed(() =>
+  popUpX.value !== null && popUpY.value !== null
+    ? boardToStage(popUpX.value, popUpY.value)
+    : null
+);
+
 // How far the tempered position sits from its untempered just source.
 const deviationFromJust = (guide: PositionedGuide): number | null => {
   const just = justGuidesByString.value[guide.string]?.find(
@@ -108,8 +116,8 @@ const deviationFromJust = (guide: PositionedGuide): number | null => {
 <template>
   <FretlessControls />
 
-  <div class="svg-container">
-    <svg :viewBox="`0 0 ${VIEWBOX_X_MAX} ${VIEWBOX_Y_MAX}`">
+  <FretboardSurface>
+    <g class="board">
       <rect
         :x="xBoardStart"
         :y="yBoardStart"
@@ -193,11 +201,12 @@ const deviationFromJust = (guide: PositionedGuide): number | null => {
           </g>
         </g>
       </g>
-
+    </g>
+    <template #overlay>
       <PopOver
-        v-if="popUpX !== null && popUpY !== null && popUpGuide"
-        :x="popUpX"
-        :y="popUpY"
+        v-if="popUpGuide && popUpStage"
+        :x="popUpStage.x"
+        :y="popUpStage.y"
       >
         <p>
           {{ popUpGuide.ratioText ?? `${popUpGuide.centsAboveRoot.toFixed(2)} cents` }}
@@ -214,70 +223,59 @@ const deviationFromJust = (guide: PositionedGuide): number | null => {
           </template>
         </p>
       </PopOver>
-    </svg>
-  </div>
+    </template>
+  </FretboardSurface>
 
   <FretlessAdvanced />
 </template>
 
 <style scoped lang="scss">
-.svg-container {
-  max-height: 350px;
+.board {
+  text {
+    font-family: "Fondamento", cursive;
+    text-anchor: end;
+  }
 
-  svg {
-    width: 400px;
-    transform: rotate(270deg) translate(1125px, 825px);
+  line {
+    stroke: #000;
+  }
 
-    text {
-      font-family: "Fondamento", cursive;
-      text-anchor: end;
+  line.tet-12-overlay {
+    stroke: transparent;
+    &.visible {
+      stroke: #999;
+      stroke-dasharray: 6 6;
     }
+  }
 
-    line {
-      stroke: #000;
-    }
+  rect.tab {
+    stroke: #000;
+    fill: #fff;
+  }
 
-    line.tet-12-overlay {
-      stroke: transparent;
-      &.visible {
-        stroke: #999;
-        stroke-dasharray: 6 6;
-      }
-    }
+  line.guide-tick {
+    stroke-width: 3;
+  }
 
-    rect.tab {
-      stroke: #000;
-      fill: #fff;
-    }
+  circle.just-ghost {
+    pointer-events: all;
+    cursor: help;
+  }
 
-    line.guide-tick {
-      stroke-width: 3;
-    }
-
-    circle.just-ghost {
-      pointer-events: all;
-      cursor: help;
-    }
-
-    span.gen-cents {
-      font-family: monospace;
-    }
-
-    circle.fretted-note {
-      cursor: pointer;
-      transition: stroke-width 0.5s ease;
-      stroke: rgba(0, 0, 0, 0.4);
-      &:hover {
-        stroke: rgba(255, 255, 255, 0.5);
-        stroke-width: 10px;
-      }
-    }
-
-    circle.is-playing {
-      transition: none;
-      stroke: rgba(0, 0, 0, 1);
+  circle.fretted-note {
+    cursor: pointer;
+    transition: stroke-width 0.5s ease;
+    stroke: rgba(0, 0, 0, 0.4);
+    &:hover {
+      stroke: rgba(255, 255, 255, 0.5);
       stroke-width: 10px;
     }
+  }
+
+  circle.is-playing {
+    transition: none;
+    stroke: rgba(0, 0, 0, 1);
+    stroke-width: 10px;
   }
 }
 </style>

@@ -87,6 +87,10 @@ const { boardMode, boardView } = useFretBoardControls();
   grid-template-columns: 2fr 1fr;
   gap: var(--space-4);
   margin-top: var(--space-6);
+
+  > * {
+    min-width: 0;
+  }
 }
 
 @media (max-width: 900px) {

@@ -15,6 +15,34 @@ export const width = VIEWBOX_X_MAX / 2;
 export const fretboardLengthPx = VIEWBOX_Y_MAX / 2;
 export const SCALE_LENGTH = 25.5;
 
+// ── Horizontal stage geometry ──────────────────────────────────────────
+// The board is modeled vertically (strings across X, pitch along Y) and
+// rotated -90° about the board origin for display: the nut lands on the
+// left, pitch rises to the right, and the lowest string sits on top.
+// STAGE_* sizes the rotated content into a horizontal viewBox with room
+// for labels, note markers, and (in dimensional mode) the neck's side.
+
+const STAGE_MARGIN = { left: 80, right: 240, top: 60, bottom: 260 };
+
+export const STAGE_VIEWBOX = {
+  width: fretboardLengthPx + STAGE_MARGIN.left + STAGE_MARGIN.right,
+  height: width + STAGE_MARGIN.top + STAGE_MARGIN.bottom,
+};
+
+export const STAGE_TRANSFORM = {
+  x: STAGE_MARGIN.left - xBoardStart,
+  y: STAGE_MARGIN.top - (yBoardStart - width),
+};
+
+export const stageTransformString = `translate(${STAGE_TRANSFORM.x} ${STAGE_TRANSFORM.y}) rotate(-90 ${xBoardStart} ${yBoardStart})`;
+
+export function boardToStage(x: number, y: number): { x: number; y: number } {
+  return {
+    x: xBoardStart + (y - yBoardStart) + STAGE_TRANSFORM.x,
+    y: yBoardStart - (x - xBoardStart) + STAGE_TRANSFORM.y,
+  };
+}
+
 // ── Pure geometry functions (no Vue dependencies) ──────────────────────
 
 export function stringEnergy(stringRootFrequency: number): number {

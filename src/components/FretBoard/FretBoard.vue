@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import FretBoardControls from "./FretBoardControls.vue";
 import PlaybackControls from "./PlaybackControls.vue";
+import FretboardSurface from "./FretboardSurface.vue";
 import PopOver from "@/components/PopOver.vue";
 
 import { isOdd, hsl } from "@/helpers";
@@ -10,6 +12,7 @@ import { useTemperament } from "@/state/temperament";
 import { usePitchDetection } from "@/state/usePitchDetection";
 import { useFretBoardControls } from "@/state/fretboard-controls";
 
+import { boardToStage } from "@/composables/useFretboardGeometry";
 import { useFretboardGeometry } from "@/composables/useFretboardGeometry";
 import { useFretboardNotes } from "@/composables/useFretboardNotes";
 
@@ -34,8 +37,6 @@ const {
 
 // Extract geometry logic - destructure for auto-unwrapping in template
 const {
-  VIEWBOX_X_MAX,
-  VIEWBOX_Y_MAX,
   xBoardStart,
   yBoardStart,
   width,
@@ -91,13 +92,21 @@ function hslForNote (note: { pitchClassNumber: number }, l = 50) {
 
   return hsl(degree, selectedScale.value.degrees, l);
 };
+
+// Popovers render in the unrotated stage space so their content stays
+// upright; board-space circle coordinates are projected by the surface.
+const popUpStage = computed(() =>
+  popUpX.value !== null && !Number.isNaN(popUpX.value)
+    ? boardToStage(popUpX.value, popUpY.value as number)
+    : null
+);
 </script>
 
 <template>
   <FretBoardControls />
-  <div class="svg-container">
-    <svg
-      :viewBox="`0 0 ${VIEWBOX_X_MAX} ${VIEWBOX_Y_MAX}`"
+  <FretboardSurface>
+    <g
+      class="board"
       :class="{ 'showing-12-tet': shouldShow12TETFrets }"
     >
       <text
@@ -240,15 +249,17 @@ function hslForNote (note: { pitchClassNumber: number }, l = 50) {
           />
         </g>
       </g>
+    </g>
+    <template #overlay>
       <PopOver
-        v-if="popUpX !== null && popUpY !== null && popUpNote"
-        :x="popUpX"
-        :y="popUpY"
+        v-if="popUpNote && popUpStage"
+        :x="popUpStage.x"
+        :y="popUpStage.y"
       >
         <p>Frequency: {{ popUpNote.pitch }}</p>
       </PopOver>
-    </svg>
-  </div>
+    </template>
+  </FretboardSurface>
   <section class="scale-info">
     <div class="scale-info-group">
       <span class="scale-info-label">Notes</span>
@@ -273,57 +284,46 @@ function hslForNote (note: { pitchClassNumber: number }, l = 50) {
 </template>
 
 <style scoped lang="scss">
-svg {
-  /* width: 800px; */
-  width: 400px;
-  /* height: 200px; */
-  transform: rotate(270deg) translate(1125px, 825px);
-}
+.board {
+  text {
+    font-family: "Fondamento", cursive;
+    text-anchor: end;
+  }
 
-div.svg-container {
-  max-height: 350px;
-  svg {
-    text {
-      font-family: "Fondamento", cursive;
-      text-anchor: end;
+  line {
+    stroke: #000;
+  }
+
+  &.showing-12-tet {
+    line.fret:not(.tet-12-overlay) {
+      stroke: transparent;
     }
-
-    line {
+    line.tet-12-overlay {
       stroke: #000;
     }
+  }
+  rect.tab {
+    stroke: #000;
+    fill: #fff;
+  }
 
-    &.showing-12-tet {
-      line.fret:not(.tet-12-overlay) {
-        stroke: transparent;
-      }
-      line.tet-12-overlay {
-        stroke: #000;
-      }
-    }
-    rect.tab {
-      stroke: #000;
-      fill: #fff;
-    }
-
-    circle.fretted-note {
-      cursor: pointer;
-      transition: stroke-width 0.5s ease;
-      stroke: rgba(0, 0, 0, 0.4);
-      &:hover {
-        stroke: rgba(255, 255, 255, 0.5);
-        stroke-width: 10px;
-      }
-    }
-    circle.is-playing {
-      // stroke: rgba(255, 255, 255, 0.5);
-      transition: none;
-      stroke: rgba(0, 0, 0, 1);
+  circle.fretted-note {
+    cursor: pointer;
+    transition: stroke-width 0.5s ease;
+    stroke: rgba(0, 0, 0, 0.4);
+    &:hover {
+      stroke: rgba(255, 255, 255, 0.5);
       stroke-width: 10px;
     }
+  }
+  circle.is-playing {
+    transition: none;
+    stroke: rgba(0, 0, 0, 1);
+    stroke-width: 10px;
+  }
 
-    circle.fret-dot {
-      fill: #ccc;
-    }
+  circle.fret-dot {
+    fill: #ccc;
   }
 }
 

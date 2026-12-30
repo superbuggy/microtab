@@ -125,8 +125,9 @@ watch([speed, direction], () => {
 <style scoped>
 .wrap-container {
   overflow: hidden;
-  width: 400px;
-  height: 400px;
+  width: 100%;
+  max-width: 400px;
+  aspect-ratio: 1;
   padding: 0;
   margin: 0;
   line-height: 0;
@@ -136,5 +137,7 @@ canvas {
   padding: 0;
   margin: 0;
   display: block;
+  width: 100%;
+  height: auto;
 }
 </style>
