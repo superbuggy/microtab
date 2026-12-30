@@ -2,7 +2,10 @@
 import { onMounted, ref, watch } from "vue";
 import { isPrime } from "@/definitions/primodality";
 import { hsl } from "@/helpers";
+import { useCanvasPalette } from "@/state/canvas-theme";
 import { DB_FLOOR, type HarmonicMeasurement } from "@/state/timbre-dsp";
+
+const { palette, theme } = useCanvasPalette();
 
 const props = withDefaults(
   defineProps<{
@@ -56,9 +59,9 @@ function draw() {
   context.clearRect(0, 0, WIDTH, HEIGHT);
 
   // dB gridlines
-  context.strokeStyle = "#e2e2e2";
+  context.strokeStyle = palette.value.grid;
   context.lineWidth = 1;
-  context.fillStyle = "#888";
+  context.fillStyle = palette.value.label;
   context.font = "11px sans-serif";
   context.textAlign = "right";
   for (let db = 0; db >= floor; db -= GRID_STEP_DB) {
@@ -70,7 +73,7 @@ function draw() {
     context.fillText(`${db}`, MARGIN.left - 8, y + 4);
   }
   // Baseline
-  context.strokeStyle = "#bbb";
+  context.strokeStyle = palette.value.baseline;
   context.beginPath();
   context.moveTo(MARGIN.left, MARGIN.top + plotHeight);
   context.lineTo(MARGIN.left + plotWidth, MARGIN.top + plotHeight);
@@ -82,13 +85,13 @@ function draw() {
     const x = MARGIN.left + index * 108;
     context.fillStyle = harmonicClass.color;
     context.fillRect(x, 12, 12, 12);
-    context.fillStyle = "#555";
+    context.fillStyle = palette.value.strong;
     context.fillText(harmonicClass.label, x + 18, 22);
   });
 
   const { harmonics } = props;
   if (!harmonics.length) {
-    context.fillStyle = "#999";
+    context.fillStyle = palette.value.empty;
     context.font = "14px sans-serif";
     context.textAlign = "center";
     context.fillText(
@@ -111,13 +114,13 @@ function draw() {
 
     const centerX = x + barWidth / 2;
     context.textAlign = "center";
-    context.fillStyle = "#333";
+    context.fillStyle = palette.value.strong;
     context.font = "600 12px sans-serif";
     context.fillText(`${harmonic.n}`, centerX, MARGIN.top + plotHeight + 18);
 
     if (!detailed) return;
     context.font = "10px sans-serif";
-    context.fillStyle = "#666";
+    context.fillStyle = palette.value.muted;
     context.fillText(harmonic.noteName, centerX, MARGIN.top + plotHeight + 32);
     context.fillText(
       `${signed(harmonic.centsFromEqualTemperament)}¢`,
@@ -125,7 +128,7 @@ function draw() {
       MARGIN.top + plotHeight + 45,
     );
     if (harmonic.amplitudeDb > floor + 2) {
-      context.fillStyle = "#888";
+      context.fillStyle = palette.value.label;
       context.fillText(
         `${Math.round(harmonic.amplitudeDb)} dB`,
         centerX,
@@ -146,8 +149,10 @@ onMounted(() => {
   draw();
 });
 
-// The composable replaces the harmonics array each analysis frame.
+// The composable replaces the harmonics array each analysis frame; the
+// canvas must also redraw when the theme flips its palette.
 watch(() => props.harmonics, () => draw(), { flush: "post" });
+watch(theme, () => draw());
 </script>
 
 <template>

@@ -69,17 +69,27 @@ function handleDeviceChange() {
   if (source.value === "mic") startMic().catch(() => {});
 }
 
+const sourceError = ref("");
+
 function handleMicToggle() {
   if (source.value === "mic") {
     stop();
   } else {
-    startMic().catch(() => alert("Microphone access was denied."));
+    sourceError.value = "";
+    startMic().catch(() => {
+      sourceError.value = "Microphone access was denied.";
+    });
   }
 }
 
 function handleFileChange(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0];
-  if (file) loadFile(file).catch(() => alert("Could not decode that file."));
+  if (file) {
+    sourceError.value = "";
+    loadFile(file).catch(() => {
+      sourceError.value = "Could not decode that file.";
+    });
+  }
 }
 
 const rootReadout = computed(() => {
@@ -111,18 +121,25 @@ const {
 const builderOpen = ref(true);
 
 // Chord playback is module state; stop it when the view goes away.
-onUnmounted(() => stopChord());
+onUnmounted(() => {
+  stopChord();
+  if (source.value) stop();
+});
 </script>
 
 <template>
-  <main class="timbre-analyzer">
+  <section class="timbre-analyzer">
     <h1>Timbre Analyzer</h1>
     <p class="tagline">
       Detects the root of a sound and plots its partials along the harmonic
       series.
     </p>
 
-    <div class="source-picker">
+    <div
+      class="segmented"
+      role="radiogroup"
+      aria-label="Audio source"
+    >
       <label
         v-for="option in SOURCE_OPTIONS"
         :key="option.value"
@@ -132,7 +149,7 @@ onUnmounted(() => stopChord());
           type="radio"
           :value="option.value"
         >
-        {{ option.label }}
+        <span>{{ option.label }}</span>
       </label>
     </div>
 
@@ -231,6 +248,13 @@ onUnmounted(() => stopChord());
         >{{ fileName }}</span>
       </template>
     </section>
+    <p
+      v-if="sourceError"
+      role="alert"
+      class="error-text source-error"
+    >
+      {{ sourceError }}
+    </p>
 
     <section class="controls">
       <label>
@@ -250,25 +274,45 @@ onUnmounted(() => stopChord());
       </button>
     </section>
 
-    <p
-      v-if="rootReadout"
-      class="root-readout"
-    >
-      Root <strong>{{ rootReadout.noteName }}</strong>
-      <span v-if="rootReadout.cents"> {{ signedCents(rootReadout.cents) }}¢</span>
-      · {{ rootReadout.hz }} Hz
-      <span v-if="rootReadout.clarity !== null">
-        · clarity {{ Math.round((rootReadout.clarity ?? 0) * 100) }}%
-      </span>
-    </p>
-    <p
-      v-else
-      class="root-readout muted"
-    >
-      No root detected
-    </p>
+    <section class="panel analysis">
+      <div
+        v-if="rootReadout"
+        class="root-readout"
+        aria-live="polite"
+      >
+        <div class="measurement">
+          <span class="measurement-value mono">{{ rootReadout.noteName }}</span>
+          <span class="measurement-label">Root</span>
+        </div>
+        <div class="measurement">
+          <span class="measurement-value mono">{{
+            rootReadout.cents ? `${signedCents(rootReadout.cents)}¢` : "0¢"
+          }}</span>
+          <span class="measurement-label">From 12-TET</span>
+        </div>
+        <div class="measurement">
+          <span class="measurement-value mono">{{ rootReadout.hz }} Hz</span>
+          <span class="measurement-label">Frequency</span>
+        </div>
+        <div
+          v-if="rootReadout.clarity !== null"
+          class="measurement"
+        >
+          <span class="measurement-value mono">{{
+            Math.round((rootReadout.clarity ?? 0) * 100) }}%
+          </span>
+          <span class="measurement-label">Clarity</span>
+        </div>
+      </div>
+      <p
+        v-else
+        class="root-readout muted"
+      >
+        No root detected — play or generate a sound to analyze it.
+      </p>
 
-    <HarmonicSeriesPlot :harmonics="harmonics" />
+      <HarmonicSeriesPlot :harmonics="harmonics" />
+    </section>
 
     <Collapsible
       v-model:open="builderOpen"
@@ -320,7 +364,7 @@ onUnmounted(() => stopChord());
       </ul>
       <HarmonicRelations v-if="builderOpen" />
     </Collapsible>
-  </main>
+  </section>
 </template>
 
 <style scoped>
@@ -332,17 +376,52 @@ onUnmounted(() => stopChord());
 
 .tagline {
   margin-top: -0.5rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
-.source-picker,
+.segmented,
 .source-panel,
 .controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  align-items: end;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.source-error {
+  margin: 0 0 var(--space-3);
+}
+
+.analysis {
+  margin-top: var(--space-4);
+}
+
+.root-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-4);
+
+  &.muted {
+    color: var(--color-text-muted);
+  }
+}
+
+.measurement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.measurement-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.measurement-label {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
 }
 
 label {
@@ -351,12 +430,8 @@ label {
   gap: 0.4rem;
 }
 
-.root-readout.muted {
-  color: #888;
-}
-
 .file-name {
-  color: #666;
+  color: var(--color-text-muted);
   font-size: 0.9rem;
 }
 
@@ -373,18 +448,18 @@ label {
 
 .audition-note {
   font-size: 0.85rem;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 .parse-error {
   margin: 0.5rem 0 0;
-  color: #b00020;
+  color: var(--color-danger);
 }
 
 .parse-warnings {
   margin: 0.5rem 0 0;
   padding-left: 1.25rem;
-  color: #8a6d3b;
+  color: var(--color-warning);
   font-size: 0.85rem;
 }
 </style>

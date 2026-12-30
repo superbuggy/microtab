@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
+import { useCanvasPalette } from "@/state/canvas-theme";
 import { hsl } from "@/helpers";
 import { useChordBuilder } from "@/state/useChordBuilder";
 import { useTimbreAnalysis } from "@/state/useTimbreAnalysis";
@@ -27,6 +28,7 @@ const MAX_TONES = 8;
 const PRESENT_THRESHOLD_DB = DB_FLOOR + 6;
 
 const canvas = ref<HTMLCanvasElement | null>(null);
+const { palette, theme } = useCanvasPalette();
 
 const displayedTones = computed(() => chordTones.value.slice(0, MAX_TONES));
 const truncated = computed(() => chordTones.value.length > MAX_TONES);
@@ -71,7 +73,7 @@ function draw() {
 
   // Harmonic gridlines (thin out when the axis is dense)
   const gridStep = slot < 7 ? 4 : slot < 12 ? 2 : 1;
-  context.strokeStyle = "#eee";
+  context.strokeStyle = palette.value.grid;
   context.lineWidth = 1;
   for (let harmonic = 1; harmonic <= limit; harmonic += gridStep) {
     const x = harmonicX(harmonic);
@@ -95,7 +97,7 @@ function draw() {
 
   // Root lane: the current sound's measured partials
   context.textAlign = "left";
-  context.fillStyle = "#333";
+  context.fillStyle = palette.value.strong;
   context.font = "600 12px sans-serif";
   context.fillText(
     rootFrequency.value === null
@@ -123,14 +125,14 @@ function draw() {
   displayedTones.value.forEach((tone, laneIndex) => {
     const laneY = toneTop + laneIndex * (TONE_LANE_HEIGHT + LANE_GAP);
 
-    context.strokeStyle = "#ddd";
+    context.strokeStyle = palette.value.baseline;
     context.beginPath();
     context.moveTo(axisX, laneY + TONE_LANE_HEIGHT);
     context.lineTo(axisX + axisWidth, laneY + TONE_LANE_HEIGHT);
     context.stroke();
 
     context.textAlign = "left";
-    context.fillStyle = "#333";
+    context.fillStyle = palette.value.strong;
     context.font = "600 12px sans-serif";
     context.fillText(
       `${tone.ratioText} · ${Math.round(tone.cents)}¢`,
@@ -138,7 +140,7 @@ function draw() {
       laneY + 14,
     );
     context.font = "10px sans-serif";
-    context.fillStyle = "#666";
+    context.fillStyle = palette.value.muted;
     if (tone.noteName) {
       const cents = tone.centsFromEqualTemperament ?? 0;
       context.fillText(
@@ -169,7 +171,7 @@ function draw() {
         context.fill();
       } else if (withinRange) {
         // Measured but quiet/absent.
-        context.strokeStyle = "#b9c4cc";
+        context.strokeStyle = palette.value.muted;
         context.lineWidth = 1.5;
         context.stroke();
       } else {
@@ -182,7 +184,7 @@ function draw() {
 
   // Harmonic axis numbers
   context.textAlign = "center";
-  context.fillStyle = "#888";
+  context.fillStyle = palette.value.label;
   context.font = "10px sans-serif";
   const labelStep = slot < 7 ? 4 : slot < 12 ? 2 : 1;
   for (let harmonic = 1; harmonic <= limit; harmonic += labelStep) {
@@ -190,7 +192,7 @@ function draw() {
   }
 
   if (!chordTones.value.length) {
-    context.fillStyle = "#999";
+    context.fillStyle = palette.value.empty;
     context.font = "13px sans-serif";
     context.textAlign = "center";
     context.fillText(
@@ -205,7 +207,7 @@ onMounted(draw);
 
 // The composables replace their arrays each analysis frame.
 watch(
-  [harmonics, chordTones, latticeLimit, fusion, rootFrequency],
+  [harmonics, chordTones, latticeLimit, fusion, rootFrequency, theme],
   () => draw(),
   { flush: "post" },
 );
