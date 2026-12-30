@@ -2,7 +2,7 @@
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import { usePitchDistance } from '../state/usePitchDistance';
 
-const { nearestNote, centsToNearest } = usePitchDistance();
+const { centsToNearest } = usePitchDistance();
 
 const canvas = ref<HTMLCanvasElement>();
 
@@ -11,17 +11,9 @@ const maxCellHeight = 100;
 const height = size * maxCellHeight;
 const cellHeight = (cells: number) => height / cells;
 const direction = computed(() => centsToNearest.value ? (centsToNearest.value / Math.abs(centsToNearest.value)) : 0);
-const speed = computed(() => !centsToNearest.value 
+const speed = computed(() => !centsToNearest.value
   ? 0
   : Math.abs(centsToNearest.value)
-);
-
-const centsDifference = computed(() =>
-  centsToNearest.value === null
-    ? false
-    :centsToNearest.value > 0
-      ? `+${centsToNearest.value}`
-      : `${centsToNearest.value}`
 );
 
 let animationId: number;
@@ -117,9 +109,6 @@ watch([speed, direction], () => {
       :height="height"
     />
   </div>
-  <p v-if="nearestNote">
-    {{ nearestNote?.name }} <span v-if="centsDifference"> {{ centsDifference }}cents</span>
-  </p>
 </template>
 
 <style scoped>

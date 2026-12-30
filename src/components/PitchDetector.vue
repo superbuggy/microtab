@@ -1,58 +1,146 @@
 <script setup lang="ts">
-import { usePitchDetection } from "@/state/usePitchDetection";
-
-;
-import { ref, onMounted, onUnmounted } from "vue";
+import { computed, onUnmounted, ref } from "vue";
 import Strobe from "./Strobe.vue";
+
+import { usePitchDetection } from "@/state/usePitchDetection";
 import { useAudioInputDevices } from "@/state/useAudioInputDevices";
+import { usePitchDistance } from "@/state/usePitchDistance";
 
-const { initializeAudio } = usePitchDetection();
+const { inputPitch, initializeAudio, stopDetection } = usePitchDetection();
 const { deviceList, queryDevices, setInputDevice } = await useAudioInputDevices();
-const button = ref<HTMLElement | null>(null);
-const selectedAudioInput = ref<string | null>(null);
+const { nearestNote, centsToNearest } = usePitchDistance();
 
-async function handleClick() {
-  initializeAudio();
+const selectedAudioInput = ref<string | null>(null);
+const isTunerActive = ref(false);
+
+async function startTuner() {
   await queryDevices();
   initializeAudio();
+  isTunerActive.value = true;
+}
+
+function stopTuner() {
+  stopDetection();
+  isTunerActive.value = false;
 }
 
 function handleDeviceChange(value: string) {
-  alert(`Changing audio input to ${value}`);
   setInputDevice(value);
   initializeAudio();
 }
-  
 
-onMounted(() => {
-  button.value?.addEventListener("click", handleClick);
+const formattedCents = computed(() => {
+  if (centsToNearest.value === null) return "";
+  return `${centsToNearest.value > 0 ? "+" : ""}${centsToNearest.value}c`;
 });
 
-onUnmounted(() => {
-  button.value?.removeEventListener("click", handleClick);
-});
-
+// Leaving the practice view releases the microphone and detection loop.
+onUnmounted(() => stopDetection());
 </script>
+
 <template>
-  <div>
-    <h1>Pitch Detector</h1>
-    <button ref="button">
-      Load Devices
+  <div class="tuner">
+    <h2>Tuner</h2>
+    <p
+      v-if="!isTunerActive"
+      class="tuner-hint"
+    >
+      Enable the microphone to use the strobe tuner.
+    </p>
+    <button
+      v-if="!isTunerActive"
+      class="primary"
+      @click="startTuner"
+    >
+      Enable tuner
     </button>
-    <div v-if="deviceList?.length">
-      <select
-        v-model="selectedAudioInput"
-        @change="handleDeviceChange(($event.target as HTMLSelectElement).value)"
+    <template v-else>
+      <div
+        class="tuner-readout mono"
+        aria-live="polite"
       >
-        <option
-          v-for="input in deviceList"
-          :key="input.deviceId"
-          :value="input.label"
+        <template v-if="nearestNote">
+          <span class="tuner-note">{{ nearestNote.name }}</span>
+          <span class="tuner-cents">{{ formattedCents }}</span>
+          <span
+            v-if="inputPitch"
+            class="tuner-hz"
+          >{{ inputPitch.toFixed(1) }} Hz</span>
+        </template>
+        <span
+          v-else
+          class="tuner-listening"
+        >Listening…</span>
+      </div>
+      <Strobe />
+      <label
+        v-if="deviceList?.length"
+        class="field"
+      >
+        Input
+        <select
+          v-model="selectedAudioInput"
+          @change="handleDeviceChange(($event.target as HTMLSelectElement).value)"
         >
-          {{ input.label }}
-        </option>
-      </select>
-    </div>
-    <Strobe />
+          <option
+            v-for="input in deviceList"
+            :key="input.deviceId"
+            :value="input.label"
+          >
+            {{ input.label }}
+          </option>
+        </select>
+      </label>
+      <button @click="stopTuner">
+        Disable tuner
+      </button>
+    </template>
   </div>
 </template>
+
+<style scoped lang="scss">
+.tuner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+
+  h2 {
+    margin: 0;
+    align-self: flex-start;
+  }
+
+  .tuner-hint {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .tuner-readout {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+
+    .tuner-note {
+      font-size: 2rem;
+      font-weight: 600;
+    }
+
+    .tuner-cents {
+      font-size: 1.25rem;
+      color: var(--color-accent);
+    }
+
+    .tuner-hz {
+      color: var(--color-text-muted);
+    }
+  }
+
+  .tuner-listening {
+    color: var(--color-text-muted);
+  }
+
+  label.field {
+    width: 100%;
+  }
+}
+</style>

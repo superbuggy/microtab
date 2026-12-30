@@ -84,7 +84,7 @@ function noteColor(note: StaffNote): string {
           :y1="staffLineY(i - 1)"
           :x2="STAFF_WIDTH"
           :y2="staffLineY(i - 1)"
-          stroke="#333"
+          stroke="currentColor"
           stroke-width="1"
         />
       </g>
@@ -96,7 +96,7 @@ function noteColor(note: StaffNote): string {
       >
         <path
           :d="GLYPH_TREBLE_CLEF.path"
-          fill="#333"
+          fill="currentColor"
           stroke="none"
           transform="scale(1.2)"
         />
@@ -117,7 +117,7 @@ function noteColor(note: StaffNote): string {
             :y1="ledgerLineY(ledgerPos)"
             :x2="LEDGER_LINE_HALF_WIDTH"
             :y2="ledgerLineY(ledgerPos)"
-            stroke="#333"
+            stroke="currentColor"
             stroke-width="1.2"
           />
 
@@ -130,7 +130,7 @@ function noteColor(note: StaffNote): string {
               :transform="`translate(${
                 -(NOTE_RADIUS_X + 4 + (note.accidental ? (accidentalGlyph(note.accidental)?.width ?? 0) + 4 : 0) + n * (arrowGlyph(note.arrows).width + 1))
               }, ${noteY(note) - arrowGlyph(note.arrows).baseline})`"
-              fill="#333"
+              fill="currentColor"
               stroke="none"
             />
           </g>
@@ -140,8 +140,8 @@ function noteColor(note: StaffNote): string {
             <path
               :d="accidentalGlyph(note.accidental)!.path"
               :transform="`translate(${-(NOTE_RADIUS_X + 3 + accidentalGlyph(note.accidental)!.width)}, ${noteY(note) - accidentalGlyph(note.accidental)!.baseline})`"
-              fill="#333"
-              stroke="#333"
+              fill="currentColor"
+              stroke="currentColor"
               stroke-width="1.5"
               stroke-linecap="round"
             />
@@ -154,7 +154,7 @@ function noteColor(note: StaffNote): string {
             :rx="NOTE_RADIUS_X"
             :ry="NOTE_RADIUS_Y"
             :fill="noteColor(note)"
-            stroke="#222"
+            stroke="rgba(0, 0, 0, 0.45)"
             stroke-width="1.2"
             :transform="`rotate(-8, 0, ${noteY(note)})`"
           />
@@ -166,7 +166,7 @@ function noteColor(note: StaffNote): string {
             text-anchor="middle"
             font-size="10"
             font-family="monospace"
-            fill="#444"
+            class="staff-note-label"
           >
             {{ formatStaffNoteLabel(note) }}
           </text>
@@ -178,7 +178,7 @@ function noteColor(note: StaffNote): string {
             text-anchor="middle"
             font-size="9"
             font-family="monospace"
-            fill="#888"
+            class="staff-degree-label"
           >
             {{ note.scaleDegree + 1 }}
           </text>
@@ -202,13 +202,19 @@ function noteColor(note: StaffNote): string {
 .edo-label {
   font-size: 0.85rem;
   font-family: monospace;
-  color: #666;
+  color: var(--color-text-muted);
 }
 
 .staff-svg {
   width: 100%;
   max-height: 200px;
   display: block;
+  color: var(--color-text);
+}
+
+.staff-note-label,
+.staff-degree-label {
+  fill: var(--color-text-muted);
 }
 
 .staff-lines line {
