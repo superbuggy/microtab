@@ -24,3 +24,13 @@ const props = withDefaults(defineProps<{
 });
 const { x, y } = toRefs(props);
 </script>
+
+<style scoped>
+/* Hover cards are informational only: they often render over the marker
+   that spawned them, so they must never intercept the pointer (otherwise
+   hover flickers between the card and the note). */
+svg,
+foreignObject {
+  pointer-events: none;
+}
+</style>

@@ -32,7 +32,12 @@ export function useFretboardNotes(
 
   const popUpX = ref<number | null>(null);
   const popUpY = ref<number | null>(null);
-  const popUpNote = ref<{ pitch: string } | null>(null);
+  const popUpNote = ref<{
+    pitch: string;
+    frequency?: number;
+    fretNumber?: number;
+    stringLabel?: string;
+  } | null>(null);
 
   const noteNames = computed(() =>
     selectedScale.value.pitchClassNumbers.map(
@@ -77,7 +82,10 @@ export function useFretboardNotes(
     );
   });
 
-  function handleHover(event: Event, note: { pitch: string }) {
+  function handleHover(
+    event: Event,
+    note: { pitch: string; frequency?: number; fretNumber?: number; stringLabel?: string }
+  ) {
     const target = event.target as SVGElement;
     popUpX.value = Number(target.getAttribute("cx"));
     popUpY.value = Number(target.getAttribute("cy"));

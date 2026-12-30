@@ -12,7 +12,7 @@ import { useTemperament } from "@/state/temperament";
 import { usePitchDetection } from "@/state/usePitchDetection";
 import { useFretBoardControls } from "@/state/fretboard-controls";
 
-import { boardToStage, STRING_MARGIN } from "@/composables/useFretboardGeometry";
+import { boardToStage, STAGE_VIEWBOX, STRING_MARGIN } from "@/composables/useFretboardGeometry";
 import { useFretboardGeometry } from "@/composables/useFretboardGeometry";
 import { useFretboardNotes } from "@/composables/useFretboardNotes";
 
@@ -85,21 +85,27 @@ const {
   inputPitch
 );
 
-function hslForNote (note: { pitchClassNumber: number }, l = 50) {
-  const degree = selectedScale.value.pitchClassNumbers
+function degreeForNote (note: { pitchClassNumber: number }) {
+  return selectedScale.value.pitchClassNumbers
     .map((pitchClassNumber: number) => pitchClassNumber % selectedScale.value.period)
     .indexOf(note.pitchClassNumber);
+};
 
-  return hsl(degree, selectedScale.value.degrees, l);
+function hslForNote (note: { pitchClassNumber: number }, l = 50) {
+  return hsl(degreeForNote(note), selectedScale.value.degrees, l);
 };
 
 // Popovers render in the unrotated stage space so their content stays
-// upright; board-space circle coordinates are projected by the surface.
-const popUpStage = computed(() =>
-  popUpX.value !== null && !Number.isNaN(popUpX.value)
-    ? boardToStage(popUpX.value, popUpY.value as number)
-    : null
-);
+// upright; board-space circle coordinates are projected by the surface
+// and clamped so the card never leaves the stage.
+const popUpStage = computed(() => {
+  if (popUpX.value === null || Number.isNaN(popUpX.value)) return null;
+  const { x, y } = boardToStage(popUpX.value, popUpY.value as number);
+  return {
+    x: Math.max(8, Math.min(x, STAGE_VIEWBOX.width - 160)),
+    y: Math.max(8, Math.min(y, STAGE_VIEWBOX.height - 64)),
+  };
+});
 
 // Fret 24 lies past the computed fret heights; fall back to a fixed radius
 // instead of rendering a NaN-r circle.
@@ -213,30 +219,45 @@ function inlayRadius(fretDot: number) {
           v-for="(string, index) of Object.keys(stringNotes)"
           :key="string"
         >
-          <circle
+          <g
             v-for="{ note, fretNumber, noteY, string: stringN } in (stringNotes as any)[string]"
-            :id="`note-${stringN}-${note.frequency}-hz`"
             :key="`${string}-${fretNumber}`"
-            class="fretted-note active"
-            :cx="index * stringSpacing + xBoardStart"
-            :cy="noteY"
-            :r="Math.min(stringSpacing / 5)"
-            :fill="hslForNote(note)"
-            stroke-width="4"
-            @mouseover="handleHover($event, note)"
-            @mouseout="resetPopUp"
-            @click="playNote(note.frequency)"
           >
-            <title>{{ fretNumber }} {{ note }} {{ stringN }}</title>
-          </circle>
+            <circle
+              :id="`note-${stringN}-${note.frequency}-hz`"
+              class="fretted-note active"
+              :class="{ 'is-root': degreeForNote(note) === 0 }"
+              :cx="index * stringSpacing + xBoardStart"
+              :cy="noteY"
+              :r="Math.min(stringSpacing / 5)"
+              :fill="hslForNote(note)"
+              stroke-width="4"
+              @mouseover="handleHover($event, { ...note, frequency: note.frequency, stringLabel: stringN, fretNumber })"
+              @mouseout="resetPopUp"
+              @click="playNote(note.frequency)"
+            >
+              <title>{{ fretNumber }} {{ note }} {{ stringN }}</title>
+            </circle>
+            <text
+              class="note-label"
+              :x="index * stringSpacing + xBoardStart"
+              :y="noteY"
+              :font-size="stringSpacing / 4"
+              text-anchor="middle"
+              dominant-baseline="central"
+              :transform="`rotate(90 ${index * stringSpacing + xBoardStart} ${noteY})`"
+            >
+              {{ note.pitchClass }}
+            </text>
+          </g>
           <circle
             v-if="detectedPitchStringsCoords"
+            class="detected-pitch"
             :cx="index * stringSpacing + xBoardStart"
             :cy="detectedPitchStringsCoords[string]"
-            :r="Math.min(stringSpacing / 10)"
+            :r="stringSpacing / 5 + 6"
             fill="transparent"
-            stroke="#F00"
-            stroke-width="4" 
+            stroke-width="3"
           />
         </g>
       </g>
@@ -246,8 +267,17 @@ function inlayRadius(fretDot: number) {
         v-if="popUpNote && popUpStage"
         :x="popUpStage.x"
         :y="popUpStage.y"
+        height="4rem"
       >
-        <p>Frequency: {{ popUpNote.pitch }}</p>
+        <p class="mono">
+          {{ popUpNote.pitch }} · {{ popUpNote.frequency?.toFixed(2) }} Hz
+        </p>
+        <p v-if="popUpNote.stringLabel">
+          {{ popUpNote.stringLabel }}
+          <template v-if="popUpNote.fretNumber !== undefined">
+            · Fret {{ popUpNote.fretNumber }}
+          </template>
+        </p>
       </PopOver>
     </template>
   </FretboardSurface>
@@ -320,11 +350,32 @@ function inlayRadius(fretDot: number) {
       stroke: rgba(255, 255, 255, 0.75);
       stroke-width: 10px;
     }
+    &.is-root {
+      stroke: rgba(255, 255, 255, 0.9);
+      stroke-width: 5px;
+    }
   }
   circle.is-playing {
     transition: none;
     stroke: rgba(255, 255, 255, 0.95);
     stroke-width: 10px;
+  }
+
+  circle.detected-pitch {
+    stroke: var(--color-danger);
+    pointer-events: none;
+    filter: drop-shadow(0 0 4px rgba(255, 70, 70, 0.8));
+  }
+
+  text.note-label {
+    fill: #fff;
+    stroke: rgba(0, 0, 0, 0.55);
+    stroke-width: 0.6;
+    paint-order: stroke;
+    pointer-events: none;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    user-select: none;
   }
 }
 

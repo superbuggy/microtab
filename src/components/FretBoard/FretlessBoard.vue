@@ -16,6 +16,7 @@ import {
   width,
   noteYCoord,
   boardToStage,
+  STAGE_VIEWBOX,
   STRING_MARGIN,
 } from "@/composables/useFretboardGeometry";
 import { layoutFretlessOnStrings, deviationFrom12TET, type FretlessGuide } from "@/definitions/fretless-layout";
@@ -96,12 +97,16 @@ function resetPopUp() {
 }
 
 // Popovers render in the unrotated stage space so their content stays
-// upright; board-space circle coordinates are projected by the surface.
-const popUpStage = computed(() =>
-  popUpX.value !== null && popUpY.value !== null
-    ? boardToStage(popUpX.value, popUpY.value)
-    : null
-);
+// upright; board-space circle coordinates are projected by the surface
+// and clamped so the card never leaves the stage.
+const popUpStage = computed(() => {
+  if (popUpX.value === null || popUpY.value === null) return null;
+  const { x, y } = boardToStage(popUpX.value, popUpY.value);
+  return {
+    x: Math.max(8, Math.min(x, STAGE_VIEWBOX.width - 160)),
+    y: Math.max(8, Math.min(y, STAGE_VIEWBOX.height - 64)),
+  };
+});
 
 // How far the tempered position sits from its untempered just source.
 const deviationFromJust = (guide: PositionedGuide): number | null => {
@@ -170,6 +175,7 @@ const deviationFromJust = (guide: PositionedGuide): number | null => {
             <circle
               :id="`note-${stringNumber}-${guide.frequency.toFixed(2)}-hz`"
               class="fretted-note active"
+              :class="{ 'is-root': guide.degreeIndex === 0 }"
               :cx="(stringNumbers.indexOf(stringNumber)) * stringSpacing + xBoardStart"
               :cy="guide.y"
               :r="Math.min(stringSpacing / 5)"
@@ -248,6 +254,10 @@ const deviationFromJust = (guide: PositionedGuide): number | null => {
     &:hover {
       stroke: rgba(255, 255, 255, 0.75);
       stroke-width: 10px;
+    }
+    &.is-root {
+      stroke: rgba(255, 255, 255, 0.9);
+      stroke-width: 5px;
     }
   }
 
