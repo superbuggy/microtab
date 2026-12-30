@@ -15,29 +15,34 @@ function createChordMold(stringQuantity: number): GuitarChord {
   );
 }
 
+// Singleton: TabSheet and every TabChord must share one chord list, or
+// edits made in a chord diagram never reach playback and export.
+let chords: Ref<GuitarChord[]> | null = null;
+
 export function useChords() {
   const { TUNING } = useTuning();
   const { stringQuantity } = useGuitar();
   const { notes, noteFromStepsAbove } = useTemperament();
 
-  const chords: Ref<GuitarChord[]> = ref([createChordMold(stringQuantity.value)]);
+  chords ??= ref([createChordMold(stringQuantity.value)]);
+  const chordList: Ref<GuitarChord[]> = chords;
 
   const findChord = (id: string) =>
-    chords.value.findIndex(({ id: idToMatch }) => id === idToMatch);
+    chordList.value.findIndex(({ id: idToMatch }) => id === idToMatch);
 
   function updateChord(chord: GuitarChord) {
     const matchedChordIndex = findChord(chord.id);
-    chords.value = [...chords.value];
-    chords.value[matchedChordIndex] = chord;
+    chordList.value = [...chordList.value];
+    chordList.value[matchedChordIndex] = chord;
   }
 
   function addChord() {
-    chords.value.push(createChordMold(stringQuantity.value));
+    chordList.value.push(createChordMold(stringQuantity.value));
   }
 
   function removeChord(id: string) {
     const matchedChordIndex = findChord(id);
-    chords.value = chords.value.filter((_, i) => i !== matchedChordIndex);
+    chordList.value = chordList.value.filter((_, i) => i !== matchedChordIndex);
   }
 
   function chordNotes(chord: GuitarChord) {
@@ -60,7 +65,7 @@ export function useChords() {
   }
 
   function playChords() {
-    const chordsAsPitches = chords.value.map(chordPitches);
+    const chordsAsPitches = chordList.value.map(chordPitches);
     const synth = new Tone.PolySynth().toDestination();
     const part = new Tone.Part(
       (
@@ -81,5 +86,5 @@ export function useChords() {
     Tone.Transport.start();
   }
 
-  return { chords, updateChord, removeChord, addChord, playChords };
+  return { chords: chordList, updateChord, removeChord, addChord, playChords };
 }
