@@ -22,7 +22,14 @@ export const SCALE_LENGTH = 25.5;
 // STAGE_* sizes the rotated content into a horizontal viewBox with room
 // for labels, note markers, and (in dimensional mode) the neck's side.
 
-const STAGE_MARGIN = { left: 80, right: 240, top: 60, bottom: 260 };
+const STAGE_MARGIN = { left: 80, right: 240, top: 50, bottom: 140 };
+
+// Fingerboard extends past the outer strings and past nut/last fret; the
+// neck side is visible below the board in dimensional view.
+export const BOARD_LEFT_PAD = 30;
+export const BOARD_RIGHT_PAD = 40;
+export const STRING_MARGIN = 24;
+export const NECK_DEPTH = 55;
 
 export const STAGE_VIEWBOX = {
   width: fretboardLengthPx + STAGE_MARGIN.left + STAGE_MARGIN.right,

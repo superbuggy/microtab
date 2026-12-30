@@ -13,11 +13,10 @@ import { useFretBoardControls } from "@/state/fretboard-controls";
 
 import {
   xBoardStart,
-  yBoardStart,
   width,
-  fretboardLengthPx,
   noteYCoord,
   boardToStage,
+  STRING_MARGIN,
 } from "@/composables/useFretboardGeometry";
 import { layoutFretlessOnStrings, deviationFrom12TET, type FretlessGuide } from "@/definitions/fretless-layout";
 
@@ -116,37 +115,21 @@ const deviationFromJust = (guide: PositionedGuide): number | null => {
 <template>
   <FretlessControls />
 
-  <FretboardSurface>
+  <FretboardSurface
+    :string-count="stringCount"
+    :string-spacing="stringSpacing"
+  >
     <g class="board">
-      <rect
-        :x="xBoardStart"
-        :y="yBoardStart"
-        :width="width"
-        :height="fretboardLengthPx"
-        class="tab"
-      />
-
       <g class="tet12-group">
         <line
           v-for="{ semitone, y } in tet12Lines.slice(1)"
           :key="`tet-${semitone}`"
-          class="tet-12-overlay fret"
+          class="tet-12-overlay"
           :class="{ 'visible': shouldShow12TETFrets }"
-          :x1="xBoardStart"
+          :x1="xBoardStart - STRING_MARGIN"
           :y1="y"
-          :x2="xBoardStart + width"
+          :x2="xBoardStart + width + STRING_MARGIN"
           :y2="y"
-        />
-      </g>
-
-      <g class="string-group">
-        <line
-          v-for="(stringNumber, index) in stringNumbers"
-          :key="stringNumber"
-          :x1="index * stringSpacing + xBoardStart"
-          :y1="yBoardStart"
-          :x2="index * stringSpacing + xBoardStart"
-          :y2="yBoardStart + fretboardLengthPx"
         />
       </g>
 
@@ -234,27 +217,23 @@ const deviationFromJust = (guide: PositionedGuide): number | null => {
   text {
     font-family: "Fondamento", cursive;
     text-anchor: end;
-  }
-
-  line {
-    stroke: #000;
+    fill: var(--color-text-muted);
   }
 
   line.tet-12-overlay {
     stroke: transparent;
-    &.visible {
-      stroke: #999;
-      stroke-dasharray: 6 6;
-    }
-  }
+    stroke-width: 2.5;
+    pointer-events: none;
 
-  rect.tab {
-    stroke: #000;
-    fill: #fff;
+    &.visible {
+      stroke: var(--color-text-muted);
+      stroke-dasharray: 10 8;
+    }
   }
 
   line.guide-tick {
     stroke-width: 3;
+    pointer-events: none;
   }
 
   circle.just-ghost {
@@ -267,14 +246,14 @@ const deviationFromJust = (guide: PositionedGuide): number | null => {
     transition: stroke-width 0.5s ease;
     stroke: rgba(0, 0, 0, 0.4);
     &:hover {
-      stroke: rgba(255, 255, 255, 0.5);
+      stroke: rgba(255, 255, 255, 0.75);
       stroke-width: 10px;
     }
   }
 
   circle.is-playing {
     transition: none;
-    stroke: rgba(0, 0, 0, 1);
+    stroke: rgba(255, 255, 255, 0.95);
     stroke-width: 10px;
   }
 }

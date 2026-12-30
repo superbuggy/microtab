@@ -12,7 +12,7 @@ import { useTemperament } from "@/state/temperament";
 import { usePitchDetection } from "@/state/usePitchDetection";
 import { useFretBoardControls } from "@/state/fretboard-controls";
 
-import { boardToStage } from "@/composables/useFretboardGeometry";
+import { boardToStage, STRING_MARGIN } from "@/composables/useFretboardGeometry";
 import { useFretboardGeometry } from "@/composables/useFretboardGeometry";
 import { useFretboardNotes } from "@/composables/useFretboardNotes";
 
@@ -100,11 +100,21 @@ const popUpStage = computed(() =>
     ? boardToStage(popUpX.value, popUpY.value as number)
     : null
 );
+
+// Fret 24 lies past the computed fret heights; fall back to a fixed radius
+// instead of rendering a NaN-r circle.
+function inlayRadius(fretDot: number) {
+  const height = fretHeightsPx.value[fretDot];
+  return height ? Math.min(stringSpacing.value / 3, height * 0.4) : stringSpacing.value / 6;
+}
 </script>
 
 <template>
   <FretBoardControls />
-  <FretboardSurface>
+  <FretboardSurface
+    :string-count="stringQuantity"
+    :string-spacing="stringSpacing"
+  >
     <g
       class="board"
       :class="{ 'showing-12-tet': shouldShow12TETFrets }"
@@ -124,17 +134,9 @@ const popUpStage = computed(() =>
         :transform="`rotate(90 ${xBoardStart - textOffsetX} ${
           yBoardStart + fretboardLengthPx + textOffsetY + 2
         })`"
-        transform-origin=""
       >
         {{ endingFret }}
       </text>
-      <rect
-        :x="xBoardStart"
-        :y="yBoardStart"
-        :width="width"
-        :height="fretboardLengthPx"
-        class="tab"
-      />
 
       <g class="frets-group">
         <g
@@ -144,44 +146,35 @@ const popUpStage = computed(() =>
           <rect
             v-if="divisionsPerOctave === 24 && isOdd(fret + 1)"
             :key="fret"
-            :x="xBoardStart"
+            :x="xBoardStart - STRING_MARGIN"
             :y="fretDistances[fret]"
-            :width="width"
+            :width="width + 2 * STRING_MARGIN"
             :height="fretHeightsPx[fret]"
-            fill="#eee"
+            class="quarter-tone-band"
           />
-          <line
+          <rect
             v-if="fretSpacingPx[fret]"
             :key="fret"
             class="fret"
-            :x1="xBoardStart"
-            :y1="fretSpacingPx[fret]"
-            :x2="xBoardStart + width"
-            :y2="fretSpacingPx[fret]"
+            :x="xBoardStart - STRING_MARGIN"
+            :y="fretSpacingPx[fret] - 3"
+            :width="width + 2 * STRING_MARGIN"
+            :height="6"
+            rx="3"
+            fill="url(#fb-fret)"
           />
         </g>
         <g v-if="shouldShow12TETFrets">
           <line
             v-for="fret in reachableFrets"
             :key="fret"
-            class="tet-12-overlay fret"
-            :x1="xBoardStart"
+            class="tet-12-overlay"
+            :x1="xBoardStart - STRING_MARGIN"
             :y1="fretSpacingPx[fret]"
-            :x2="xBoardStart + width"
+            :x2="xBoardStart + width + STRING_MARGIN"
             :y2="fretSpacingPx[fret]"
-            stroke-width="2"
           />
         </g>
-      </g>
-      <g class="string-group">
-        <line
-          v-for="string in stringQuantity - 2"
-          :key="string"
-          :x1="string * stringSpacing + xBoardStart"
-          :y1="yBoardStart"
-          :x2="string * stringSpacing + xBoardStart"
-          :y2="yBoardStart + fretboardLengthPx"
-        />
       </g>
       <g class="fret-dots-group">
         <g
@@ -191,28 +184,26 @@ const popUpStage = computed(() =>
           <circle
             :cx="
               fretDot % (shouldShow12TETFrets ? 12 : (divisionsPerOctave as number)) === 0
-                ? width * 0.8
-                : width
+                ? xBoardStart + width * 0.3
+                : xBoardStart + width * 0.5
             "
             :cy="
               divisionsPerOctave !== 24
                 ? (fretSpacingPx[fretDot - 1] + fretSpacingPx[fretDot - 2]) / 2
                 : fretSpacingPx[fretDot - 1]
             "
-            :r="Math.min(stringSpacing / 3, fretHeightsPx[fretDot] * 0.4)"
+            :r="inlayRadius(fretDot)"
             class="fret-dot"
-          >
-            <title>{{ fretHeightsPx[fretDot] * 0.666 }}, {{ stringSpacing / 3 }}</title>
-          </circle>
+          />
           <circle
             v-if="fretDot % (shouldShow12TETFrets ? 12 : (divisionsPerOctave as number)) === 0"
-            :cx="width * 1.2"
+            :cx="xBoardStart + width * 0.7"
             :cy="
               divisionsPerOctave !== 24
-                ? (fretSpacingPx[fretDot - 1] + fretSpacingPx[fretDot - 2]) / 2 
-                : fretSpacingPx[fretDot - 1] 
+                ? (fretSpacingPx[fretDot - 1] + fretSpacingPx[fretDot - 2]) / 2
+                : fretSpacingPx[fretDot - 1]
             "
-            :r="Math.min(stringSpacing / 3, fretHeightsPx[fretDot] * 0.4)"
+            :r="inlayRadius(fretDot)"
             class="fret-dot octave-dots"
           />
         </g>
@@ -288,23 +279,37 @@ const popUpStage = computed(() =>
   text {
     font-family: "Fondamento", cursive;
     text-anchor: end;
+    fill: var(--color-text-muted);
   }
 
-  line {
-    stroke: #000;
+  rect.quarter-tone-band {
+    fill: rgba(255, 255, 255, 0.07);
+    pointer-events: none;
+  }
+
+  rect.fret {
+    pointer-events: none;
+  }
+
+  line.tet-12-overlay {
+    stroke: transparent;
+    stroke-width: 2.5;
+    pointer-events: none;
   }
 
   &.showing-12-tet {
-    line.fret:not(.tet-12-overlay) {
-      stroke: transparent;
+    rect.fret {
+      fill: transparent;
     }
     line.tet-12-overlay {
-      stroke: #000;
+      stroke: var(--color-text-muted);
+      stroke-dasharray: 10 8;
     }
   }
-  rect.tab {
-    stroke: #000;
-    fill: #fff;
+
+  circle.fret-dot {
+    fill: url(#fb-inlay);
+    pointer-events: none;
   }
 
   circle.fretted-note {
@@ -312,18 +317,14 @@ const popUpStage = computed(() =>
     transition: stroke-width 0.5s ease;
     stroke: rgba(0, 0, 0, 0.4);
     &:hover {
-      stroke: rgba(255, 255, 255, 0.5);
+      stroke: rgba(255, 255, 255, 0.75);
       stroke-width: 10px;
     }
   }
   circle.is-playing {
     transition: none;
-    stroke: rgba(0, 0, 0, 1);
+    stroke: rgba(255, 255, 255, 0.95);
     stroke-width: 10px;
-  }
-
-  circle.fret-dot {
-    fill: #ccc;
   }
 }
 
