@@ -113,6 +113,17 @@ function inlayRadius(fretDot: number) {
   const height = fretHeightsPx.value[fretDot];
   return height ? Math.min(stringSpacing.value / 3, height * 0.4) : stringSpacing.value / 6;
 }
+
+// Dots whose position data falls past the computed fret spacing (the final
+// fret of the two-octave board) would render at NaN; skip them.
+const renderableDots = computed(() =>
+  dottedFrets.value.filter((fretDot) =>
+    divisionsPerOctave.value === 24
+      ? fretSpacingPx.value[fretDot - 1] !== undefined
+      : fretSpacingPx.value[fretDot - 1] !== undefined &&
+        fretSpacingPx.value[fretDot - 2] !== undefined
+  )
+);
 </script>
 
 <template>
@@ -184,7 +195,7 @@ function inlayRadius(fretDot: number) {
       </g>
       <g class="fret-dots-group">
         <g
-          v-for="fretDot in dottedFrets"
+          v-for="fretDot in renderableDots"
           :key="fretDot"
         >
           <circle

@@ -247,7 +247,7 @@ const stringXs = (count: number, spacing: number) =>
                 :y="stringTop"
                 :width="stringThickness(index, stringCount)"
                 :height="stringHeight"
-                rx="stringThickness(index, stringCount) / 2"
+                :rx="stringThickness(index, stringCount) / 2"
               />
               <rect
                 v-for="(x, index) in stringXs(stringCount, stringSpacing)"
@@ -257,7 +257,7 @@ const stringXs = (count: number, spacing: number) =>
                 :y="stringTop"
                 :width="stringThickness(index, stringCount)"
                 :height="stringHeight"
-                rx="stringThickness(index, stringCount) / 2"
+                :rx="stringThickness(index, stringCount) / 2"
                 fill="url(#fb-string)"
               />
             </g>

@@ -1,4 +1,4 @@
-import { computed, toRefs } from "vue";
+import { computed, reactive, toRefs } from "vue";
 import type { ComputedRef, Ref } from "vue";
 import { range, mapValueToRange, remPixels } from "@/helpers";
 import type { SupportedEDOs, Note, PitchName } from "@/definitions/types";
@@ -144,7 +144,7 @@ export function useFretboardGeometry(
   const textOffsetX = 0.5 * fontSize;
   const textOffsetY = fontSize;
 
-  return toRefs({
+  return toRefs(reactive({
     // Constants
     VIEWBOX_X_MAX,
     VIEWBOX_Y_MAX,
@@ -166,5 +166,5 @@ export function useFretboardGeometry(
     textOffsetX,
     textOffsetY,
     startingFret,
-  });
+  }));
 }
