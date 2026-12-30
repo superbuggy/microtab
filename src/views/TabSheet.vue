@@ -43,7 +43,10 @@ function receivedText(e: Event) {
 </script>
 
 <template>
-  <main>
+  <section
+    aria-label="Chords"
+    class="chords"
+  >
     <div
       v-for="chord in chords"
       :key="chord.id"
@@ -55,7 +58,7 @@ function receivedText(e: Event) {
         <TrashIcon @click="removeChord(chord.id)" />
       </div>
     </div>
-  </main>
+  </section>
   <div class="icons">
     <ArrowIcon @click="playChords" />
     <PlusIcon @click="addChord" />
@@ -75,10 +78,11 @@ function receivedText(e: Event) {
 </template>
 
 <style scoped lang="scss">
-main {
-  border: 1px solid black;
-  padding: 1.5rem;
-  margin: 1.5rem;
+.chords {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  padding: var(--space-6);
+  margin: var(--space-6);
 }
 
 .chord-container {

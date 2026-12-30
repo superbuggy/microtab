@@ -21,6 +21,10 @@ const router = createRouter({
       name: "shed",
       component: WoodShed,
     },
+    {
+      path: "/:pathMatch(.*)*",
+      redirect: "/",
+    },
   ],
 });
 
