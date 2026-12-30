@@ -111,7 +111,7 @@ function toggleNote(string: StringNumber, fret: number) {
         :y="index * fretSpacing + y"
         :width="width"
         :height="fretSpacing"
-        fill="#eee"
+        fill="rgba(255, 255, 255, 0.06)"
       />
       <line
         :x1="x"
@@ -126,11 +126,10 @@ function toggleNote(string: StringNumber, fret: number) {
     >
       <circle
         v-if="fretDots.includes(fret)"
-        class="fret-dot"
         :cy="index * fretSpacing + y"
         :cx="width"
         :r="stringSpacing / 2.5"
-        fill="#999"
+        class="fret-dot"
       >
         <title>
           {{ fret }}
@@ -176,48 +175,58 @@ function toggleNote(string: StringNumber, fret: number) {
 
 <style lang="scss" scoped>
 svg {
-  width: 200px;
-}
-
-svg text {
-  font-family: "Fondamento", cursive;
-  text-anchor: end;
-}
-
-line {
-  stroke: #000;
-}
-
-rect.tab {
-  stroke: #000;
-  fill: #fff;
-}
-
-circle.fret {
-  &.active {
-    fill: #000;
-  }
-  fill: transparent;
-}
-
-circle:not(.fret-dot):hover {
-  stroke: rgb(113, 0, 188);
-  stroke-width: 0.5rem;
-}
-
-foreignObject input {
-  font-family: "Fondamento", cursive;
-
-  height: 100%;
+  display: block;
   width: 100%;
-  font-size: 2.5rem;
-  margin: 0;
-  padding: 0;
-  border: none;
-  outline: none;
-  &:focus {
-    background-color: #000;
-    color: #fff;
+  max-width: 220px;
+  color: var(--color-text);
+
+  text {
+    font-family: "Fondamento", cursive;
+    text-anchor: end;
+    fill: currentColor;
+  }
+
+  line {
+    stroke: currentColor;
+  }
+
+  rect.tab {
+    stroke: currentColor;
+    fill: var(--color-surface-raised);
+  }
+
+  circle.fret-dot {
+    fill: var(--color-text-muted);
+  }
+
+  circle.fret {
+    &.active {
+      fill: var(--color-accent);
+    }
+    fill: transparent;
+  }
+
+  circle:not(.fret-dot):hover {
+    stroke: var(--color-accent);
+    stroke-width: 0.5rem;
+    cursor: pointer;
+  }
+
+  foreignObject input {
+    font-family: "Fondamento", cursive;
+
+    height: 100%;
+    width: 100%;
+    font-size: 2.5rem;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    color: var(--color-text);
+    &:focus {
+      background-color: var(--color-accent);
+      color: var(--color-on-accent);
+    }
   }
 }
 </style>

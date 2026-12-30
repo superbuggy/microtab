@@ -2,7 +2,7 @@
   <svg
     viewBox="17 17 23 23"
     xmlns="http://www.w3.org/2000/svg"
-    fill="#000000"
+    fill="currentColor"
   >
     <g id="SVGRepo_iconCarrier">
       <defs>
