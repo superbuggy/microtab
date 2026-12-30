@@ -1,16 +1,11 @@
 <script setup lang="ts">
+import { ref } from "vue";
+import Collapsible from "@/components/Collapsible.vue";
+
 import { useTemperament } from "@/state/temperament";
 const { chooseTemperament, chosenTemperamentName, temperamentNames } = useTemperament();
 
 import { useGuitar } from "@/state/guitar";
-import { useTone } from "@/effects/tone";
-import { useFretBoardControls } from "@/state/fretboard-controls";
-import { useScalePlayback } from "@/composables/useScalePlayback";
-import { ref } from "vue";
-
-const { shouldShow12TETFrets } = useFretBoardControls();
-
-const { changeTempo, tempo, isLooped, bps } = useTone();
 
 const {
   scaleNames,
@@ -19,17 +14,9 @@ const {
   notesPerString,
   selectNotesPerString,
   startingFromFret,
-  scaleNotesOnStrings,
   addPatternScale,
   patternError,
-  generatedPlaybackSequence,
 } = useGuitar();
-
-const { isPlayingSequence, playScale, stopPlayingScale } = useScalePlayback(
-  generatedPlaybackSequence,
-  scaleNotesOnStrings,
-  bps
-);
 
 const patternInput = ref("");
 
@@ -39,107 +26,96 @@ function submitPattern() {
 }
 </script>
 
-
-
 <template>
-  <section>
-    <select @change="chooseTemperament(($event.target as HTMLSelectElement).value)">
-      <option
-        v-for="temperamentName in temperamentNames"
-        :key="temperamentName"
-        :value="temperamentName"
-        :selected="temperamentName === chosenTemperamentName"
-      >
-        {{ temperamentName }}
-      </option>
-    </select>
-    <select @input="selectScale(($event.target as HTMLSelectElement).value)">
-      <option
-        v-for="scaleName in scaleNames"
-        :key="scaleName"
-        :value="scaleName"
-        :selected="scaleName === selectedScaleName"
-      >
-        {{ scaleName }}
-      </option>
-    </select>
-    <select @change="selectNotesPerString(($event.target as HTMLSelectElement).value)">
-      <option
-        v-for="notesPerStringSelection in ['All', 3, 4, 5]"
-        :key="notesPerStringSelection"
-        :value="notesPerStringSelection"
-        :selected="notesPerString === notesPerStringSelection"
-      >
-        {{
-          `${
-            notesPerStringSelection === -1 ? "All" : notesPerStringSelection
-          } notes per string`
-        }}
-      </option>
-    </select>
-    <input
-      id=""
-      v-model="startingFromFret"
-      type="number"
-      name=""
-    >
-  </section>
-  <section>
-    <input
-      v-model="patternInput"
-      type="text"
-      placeholder="Interval pattern, e.g. +m3 +m3 +M2"
-      aria-label="Interval pattern"
-      @keyup.enter="submitPattern"
-    >
-    <button @click="submitPattern">
-      Generate
-    </button>
-    <span
-      v-if="patternError"
-      role="alert"
-    >
-      {{ patternError }}
-    </span>
-  </section>
-  <section>
-    <button
-      v-if="!isPlayingSequence"
-      @click="playScale"
-    >
-      Play Scale
-    </button>
-    <button
-      v-else
-      @click="stopPlayingScale"
-    >
-      Stop Playing
-    </button>
-    <label for="tempo">
-      <span>{{ tempo }}</span> BPM
-      <input
-        type="range"
-        min="30"
-        max="180"
-        :value="tempo"
-        @input="changeTempo"
-      >
+  <section class="config">
+    <label class="field">
+      Temperament
+      <select @change="chooseTemperament(($event.target as HTMLSelectElement).value)">
+        <option
+          v-for="temperamentName in temperamentNames"
+          :key="temperamentName"
+          :value="temperamentName"
+          :selected="temperamentName === chosenTemperamentName"
+        >
+          {{ temperamentName }}
+        </option>
+      </select>
     </label>
-    <label for="loop">
-      Loop?
+    <label class="field">
+      Scale
+      <select @input="selectScale(($event.target as HTMLSelectElement).value)">
+        <option
+          v-for="scaleName in scaleNames"
+          :key="scaleName"
+          :value="scaleName"
+          :selected="scaleName === selectedScaleName"
+        >
+          {{ scaleName }}
+        </option>
+      </select>
+    </label>
+    <label class="field">
+      Notes per string
+      <select @change="selectNotesPerString(($event.target as HTMLSelectElement).value)">
+        <option
+          v-for="notesPerStringSelection in ['All', 3, 4, 5]"
+          :key="notesPerStringSelection"
+          :value="notesPerStringSelection"
+          :selected="notesPerString === notesPerStringSelection"
+        >
+          {{
+            `${
+              notesPerStringSelection === -1 ? "All" : notesPerStringSelection
+            } notes per string`
+          }}
+        </option>
+      </select>
+    </label>
+    <label class="field">
+      Starting fret
       <input
-        v-model="isLooped"
-        type="checkbox"
+        v-model="startingFromFret"
+        type="number"
+        min="0"
       >
     </label>
   </section>
-  <section>
-    <label for="">
-      12Tet guides
+  <Collapsible title="Interval patterns">
+    <div class="pattern-row">
       <input
-        v-model="shouldShow12TETFrets"
-        type="checkbox"
+        v-model="patternInput"
+        type="text"
+        placeholder="Interval pattern, e.g. +m3 +m3 +M2"
+        aria-label="Interval pattern"
+        @keyup.enter="submitPattern"
       >
-    </label>
-  </section>
+      <button @click="submitPattern">
+        Generate
+      </button>
+      <span
+        v-if="patternError"
+        role="alert"
+        class="error-text"
+      >
+        {{ patternError }}
+      </span>
+    </div>
+  </Collapsible>
 </template>
+
+<style scoped lang="scss">
+.config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: end;
+  margin-bottom: var(--space-4);
+}
+
+.pattern-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+</style>

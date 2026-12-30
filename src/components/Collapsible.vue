@@ -25,10 +25,11 @@ function handleToggle(event: Event) {
 
 <style scoped>
 .collapsible {
-  margin: 1.5rem 0;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  padding: 0.75rem 1rem;
+  margin: var(--space-3) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
 }
 
 summary {
@@ -38,6 +39,6 @@ summary {
 }
 
 .collapsible-content {
-  padding-top: 0.75rem;
+  padding-top: var(--space-3);
 }
 </style>

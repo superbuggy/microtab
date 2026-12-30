@@ -124,6 +124,22 @@ button:disabled {
   opacity: 0.55;
 }
 
+button.primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+  font-weight: 600;
+}
+
+button.primary:hover {
+  filter: brightness(1.08);
+}
+
+button.stop {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -171,6 +187,45 @@ a {
 .field > select,
 .field > input {
   color: var(--color-text);
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: stretch;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.segmented label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-4);
+  min-height: var(--control-height);
+  cursor: pointer;
+  color: var(--color-text-muted);
+}
+
+.segmented label + label {
+  border-left: 1px solid var(--color-border);
+}
+
+.segmented input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.segmented label:has(input:checked) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 
 .error-text {

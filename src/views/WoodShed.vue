@@ -6,41 +6,92 @@ import PitchDetector from "@/components/PitchDetector.vue";
 
 import { useFretBoardControls } from "@/state/fretboard-controls";
 
-const { boardMode } = useFretBoardControls();
+const { boardMode, boardView } = useFretBoardControls();
 </script>
 
 <template>
-  <div class="board-mode-toggle">
-    <label>
-      <input
-        v-model="boardMode"
-        type="radio"
-        value="fretted"
-      >
-      Fretted
-    </label>
-    <label>
-      <input
-        v-model="boardMode"
-        type="radio"
-        value="fretless"
-      >
-      Fretless
-    </label>
+  <div class="workspace-toolbar">
+    <div
+      class="segmented"
+      role="radiogroup"
+      aria-label="Board mode"
+    >
+      <label>
+        <input
+          v-model="boardMode"
+          type="radio"
+          value="fretted"
+        >
+        <span>Fretted</span>
+      </label>
+      <label>
+        <input
+          v-model="boardMode"
+          type="radio"
+          value="fretless"
+        >
+        <span>Fretless</span>
+      </label>
+    </div>
+    <div
+      class="segmented"
+      role="radiogroup"
+      aria-label="Board view"
+    >
+      <label>
+        <input
+          v-model="boardView"
+          type="radio"
+          value="dimensional"
+        >
+        <span>3D</span>
+      </label>
+      <label>
+        <input
+          v-model="boardView"
+          type="radio"
+          value="flat"
+        >
+        <span>Flat</span>
+      </label>
+    </div>
   </div>
-  <StaffDisplay />
   <Suspense>
     <FretBoard v-if="boardMode === 'fretted'" />
     <FretlessBoard v-else />
   </Suspense>
-  <Suspense>
-    <PitchDetector />
-  </Suspense>
+  <div class="practice-tools">
+    <section class="panel">
+      <h2>Staff</h2>
+      <StaffDisplay />
+    </section>
+    <section class="panel">
+      <Suspense>
+        <PitchDetector />
+      </Suspense>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.board-mode-toggle {
+.workspace-toolbar {
   display: flex;
-  gap: 1rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.practice-tools {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 900px) {
+  .practice-tools {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

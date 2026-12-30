@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FretBoardControls from "./FretBoardControls.vue";
+import PlaybackControls from "./PlaybackControls.vue";
 import PopOver from "@/components/PopOver.vue";
 
 import { isOdd, hsl } from "@/helpers";
@@ -94,23 +95,6 @@ function hslForNote (note: { pitchClassNumber: number }, l = 50) {
 
 <template>
   <FretBoardControls />
-  <div>
-    <span> Intervals {{ selectedScale.intervals.join(" ") }}</span>
-  </div>
-  <div>
-    Notes
-    <span
-      v-for="(noteName, index) in noteNames.slice(0, noteNames.length - 1)"
-      :key="index"
-      class="note-badge"
-      :style="`color: ${hsl(index as number, (noteNames.length as number) - 1)}; background-color:${hsl(
-        index as number,
-        noteNames.length as number,
-        12
-      )};`"
-    >
-      {{ noteName }}&nbsp;</span>
-  </div>
   <div class="svg-container">
     <svg
       :viewBox="`0 0 ${VIEWBOX_X_MAX} ${VIEWBOX_Y_MAX}`"
@@ -265,6 +249,27 @@ function hslForNote (note: { pitchClassNumber: number }, l = 50) {
       </PopOver>
     </svg>
   </div>
+  <section class="scale-info">
+    <div class="scale-info-group">
+      <span class="scale-info-label">Notes</span>
+      <span
+        v-for="(noteName, index) in noteNames.slice(0, noteNames.length - 1)"
+        :key="index"
+        class="note-badge"
+        :style="`color: ${hsl(index as number, (noteNames.length as number) - 1)}; background-color:${hsl(
+          index as number,
+          noteNames.length as number,
+          12
+        )};`"
+      >
+        {{ noteName }}&nbsp;</span>
+    </div>
+    <div class="scale-info-group">
+      <span class="scale-info-label">Intervals</span>
+      <span class="mono">{{ selectedScale.intervals.join(" ") }}</span>
+    </div>
+  </section>
+  <PlaybackControls />
 </template>
 
 <style scoped lang="scss">
@@ -322,10 +327,24 @@ div.svg-container {
   }
 }
 
-label[for="tempo"] span {
-  display: inline-block;
-  min-width: 1.5rem;
-  text-align: right;
+.scale-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+  margin-top: var(--space-4);
+}
+
+.scale-info-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.scale-info-label {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  margin-right: var(--space-2);
 }
 
 .note-badge {

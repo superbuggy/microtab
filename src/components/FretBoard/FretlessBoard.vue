@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import PopOver from "@/components/PopOver.vue";
+import FretlessControls from "./FretlessControls.vue";
+import FretlessAdvanced from "./FretlessAdvanced.vue";
 
 import { hsl } from "@/helpers";
 import { useTone } from "@/effects/tone";
 
-import { useFretlessScale, fretlessShareUrl } from "@/state/fretless";
+import { useFretlessScale } from "@/state/fretless";
 import { useFretBoardControls } from "@/state/fretboard-controls";
 
 import {
@@ -18,31 +20,15 @@ import {
   noteYCoord,
 } from "@/composables/useFretboardGeometry";
 import { layoutFretlessOnStrings, deviationFrom12TET, type FretlessGuide } from "@/definitions/fretless-layout";
-import { TEMPERAMENT_PRESETS } from "@/definitions/rtt";
-import {
-  primeFamilyScaleText,
-  nejiQuantize,
-  isPrime,
-  adjectiveForPrime,
-} from "@/definitions/primodality";
 
 const { playNote } = useTone();
 const { shouldShow12TETFrets } = useFretBoardControls();
 const {
-  scaleText,
-  periods,
-  parseError,
   tiled,
   temperedTiled,
-  temperamentName,
-  tuningScheme,
   generatorCents,
   stringRootFrequencies,
-  setStringRootFrequency,
-  resetTuning,
 } = useFretlessScale();
-
-const TEMPERAMENT_NAMES = ["none", ...TEMPERAMENT_PRESETS.map((preset) => preset.name)];
 
 const stringNumbers = computed(() =>
   Object.keys(stringRootFrequencies.value).sort().reverse()
@@ -117,202 +103,10 @@ const deviationFromJust = (guide: PositionedGuide): number | null => {
   );
   return just ? guide.centsAboveRoot - just.centsAboveRoot : null;
 };
-
-function commitTuning(stringNumber: string, event: Event) {
-  const value = Number((event.target as HTMLInputElement).value);
-  setStringRootFrequency(stringNumber, value);
-}
-
-// ── Primodal generator ───────────────────────────────────────────────────
-
-const primodalPrime = ref(13);
-const primodalMode = ref(1);
-const primodalNeji = ref(false);
-const primodalError = ref("");
-
-const PRIMODAL_PRIMES = [7, 11, 13, 17, 19, 23, 29, 31];
-
-const PRIMODAL_ADJECTIVES: Record<number, string> = Object.fromEntries(
-  PRIMODAL_PRIMES.map((prime) => [prime, adjectiveForPrime(prime)])
-);
-
-function generatePrimodalScale() {
-  primodalError.value = "";
-  try {
-    if (primodalNeji.value) {
-      const { ratios } = nejiQuantize(primodalPrime.value, { mode: primodalMode.value });
-      const lines = ratios.map(({ n, d }) =>
-        d === 1n ? `${n}` : `${n}/${d}`
-      );
-      scaleText.value = lines.join("\n");
-    } else {
-      scaleText.value = primeFamilyScaleText(primodalPrime.value, {
-        mode: primodalMode.value,
-      });
-    }
-  } catch (error) {
-    primodalError.value = (error as Error).message;
-  }
-}
-
-const primodalDescription = computed(() => {
-  const prime = primodalPrime.value;
-  if (!isPrime(prime)) return `${prime} is not a prime`;
-  const octave = primodalMode.value === 1 ? "first" : primodalMode.value === 2 ? "second" : `${primodalMode.value}th`;
-  return `${octave} octave of /${prime} (${PRIMODAL_ADJECTIVES[prime] ?? adjectiveForPrime(prime)})`;
-});
-
-const shareLinkCopied = ref(false);
-
-async function copyShareLink() {
-  try {
-    await navigator.clipboard.writeText(fretlessShareUrl());
-    shareLinkCopied.value = true;
-    setTimeout(() => (shareLinkCopied.value = false), 2000);
-  } catch {
-    shareLinkCopied.value = false;
-  }
-}
 </script>
 
 <template>
-  <section class="fretless-editor">
-    <label class="scale-data-label">
-      Scale data (ratios, cents, n\m, monzos, FJS — last line is the equave)
-      <textarea
-        v-model="scaleText"
-        rows="8"
-        spellcheck="false"
-      />
-    </label>
-    <span
-      v-if="parseError"
-      role="alert"
-      class="parse-error"
-    >
-      {{ parseError }}
-    </span>
-    <div class="fretless-tuning">
-      <label>
-        Periods
-        <input
-          v-model.number="periods"
-          type="number"
-          min="1"
-          max="4"
-        >
-      </label>
-      <label>
-        Temperament
-        <select v-model="temperamentName">
-          <option
-            v-for="name in TEMPERAMENT_NAMES"
-            :key="name"
-            :value="name"
-          >
-            {{ name }}
-          </option>
-        </select>
-      </label>
-      <label v-if="temperamentActive">
-        Tuning
-        <select v-model="tuningScheme">
-          <option value="pote">
-            POTE
-          </option>
-          <option value="cte">
-            CTE
-          </option>
-        </select>
-      </label>
-      <span
-        v-if="temperamentActive && generatorCents"
-        class="gen-cents"
-      >
-        gen: {{ generatorCents.slice(1).map((c) => c.toFixed(2)).join(" ") }} c
-      </span>
-      <label>
-        12TET guides
-        <input
-          v-model="shouldShow12TETFrets"
-          type="checkbox"
-        >
-      </label>
-      <button @click="resetTuning">
-        Reset tuning
-      </button>
-    </div>
-    <div class="fretless-string-tunings">
-      <label
-        v-for="stringNumber in stringNumbers"
-        :key="stringNumber"
-      >
-        {{ stringNumber }} Hz
-        <input
-          type="number"
-          step="0.01"
-          :value="stringRootFrequencies[stringNumber]"
-          @change="commitTuning(stringNumber, $event)"
-        >
-      </label>
-    </div>
-    <div class="primodal-generator">
-      <label>
-        Prime family
-        <select v-model.number="primodalPrime">
-          <option
-            v-for="prime in PRIMODAL_PRIMES"
-            :key="prime"
-            :value="prime"
-          >
-            /{{ prime }} ({{ PRIMODAL_ADJECTIVES[prime] }})
-          </option>
-        </select>
-      </label>
-      <label>
-        Octave
-        <select v-model.number="primodalMode">
-          <option :value="1">
-            Mode p
-          </option>
-          <option :value="2">
-            Mode 2p
-          </option>
-          <option :value="3">
-            Mode 3p
-          </option>
-        </select>
-      </label>
-      <label>
-        neji
-        <input
-          v-model="primodalNeji"
-          type="checkbox"
-        >
-      </label>
-      <button @click="generatePrimodalScale">
-        Generate primodal scale
-      </button>
-      <span
-        v-if="primodalError"
-        role="alert"
-        class="parse-error"
-      >
-        {{ primodalError }}
-      </span>
-      <span
-        v-else
-        class="primodal-description"
-      >
-        {{ primodalDescription }}
-      </span>
-    </div>
-    <div class="share-row">
-      <button @click="copyShareLink">
-        {{ shareLinkCopied ? "Link copied" : "Copy share link" }}
-      </button>
-    </div>
-  </section>
+  <FretlessControls />
 
   <div class="svg-container">
     <svg :viewBox="`0 0 ${VIEWBOX_X_MAX} ${VIEWBOX_Y_MAX}`">
@@ -422,36 +216,11 @@ async function copyShareLink() {
       </PopOver>
     </svg>
   </div>
+
+  <FretlessAdvanced />
 </template>
 
 <style scoped lang="scss">
-.fretless-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-
-  textarea {
-    font-family: monospace;
-    width: 28rem;
-  }
-
-  .parse-error {
-    color: #b00020;
-  }
-
-  .fretless-tuning,
-  .fretless-string-tunings,
-  .primodal-generator {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-  }
-
-  .primodal-description {
-    font-style: italic;
-  }
-}
-
 .svg-container {
   max-height: 350px;
 
